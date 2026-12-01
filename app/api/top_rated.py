@@ -1,24 +1,35 @@
-from fastapi import FastAPI,APIRouter,Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.models import *
+
 from app.deps import get_db
+from app.models import Product
 
-router=APIRouter(tags=["Top-Rated"])
+router = APIRouter(tags=["Top-Rated"])
 
-@router.get('/top_rated',description="This Route is for Brand")
-def top_rated_products(db:Session=Depends(get_db)):
-    top_rated=db.query(Product).filter(Product.average_rating>=4.5).all()
-    if not top_rated:
-        return{"msg":"No Top Rated Products"}
-    top=[]
-    for i in top_rated:
-        top.append({
-            "product_name":i.product_name,
-            "brand_name":i.brand,
-            "category":i.category,
-            "description":i.description,
-            "price":i.price,
-            "stock_quantity":i.stock_quantity,
-            "rating":i.average_rating        
-            })
-    return top
+
+@router.get("/top_rated", description="This Route is for top rated active products")
+def top_rated_products(
+    min_rating: float = Query(default=4.5, ge=0, le=5),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    top_rated = (
+        db.query(Product)
+        .filter(Product.status == 1, Product.average_rating >= min_rating)
+        .order_by(Product.average_rating.desc(), Product.id.asc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "product_id": item.id,
+            "product_name": item.product_name,
+            "brand_name": item.brand,
+            "category": item.category,
+            "description": item.description,
+            "price": item.price,
+            "stock_quantity": item.stock_quantity,
+            "rating": item.average_rating,
+        }
+        for item in top_rated
+    ]

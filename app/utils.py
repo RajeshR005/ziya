@@ -1,17 +1,15 @@
-import shutil
 from pwdlib import PasswordHash
-from dotenv import load_dotenv
-import os
-import sys
-from datetime import datetime
+
+password_hash = PasswordHash.recommended()
 
 
-password_hash=PasswordHash.recommended()
-
-
-def hash_password(password:str):
+def hash_password(password: str) -> str:
+    """Hash a plaintext password using the recommended Argon2/pwdlib algorithm."""
     return password_hash.hash(password)
 
-def verify_password(plain_password:str,hashed_password:str):
-    return password_hash.verify(plain_password,hashed_password)
 
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a plaintext password against a stored password hash."""
+    if not plain_password or not hashed_password:
+        return False
+    return password_hash.verify(plain_password, hashed_password)

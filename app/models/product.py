@@ -1,22 +1,16 @@
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Text, Float
+from sqlalchemy import Column, Float, Integer, String, Text
 from app.db.base import Base
-from datetime import datetime
 
 
 class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-
     product_name = Column(String(255), nullable=False, index=True)
-    brand = Column(String(100))
-    category = Column(String(100))
-
+    brand = Column(String(100), index=True)
+    category = Column(String(100), index=True)
     description = Column(Text)
-
     price = Column(Float, nullable=False)
     stock_quantity = Column(Integer, default=0)
-
     average_rating = Column(Float, default=0.0)
-
-    status = Column(Integer, default=1)
+    status = Column(Integer, default=1, index=True)

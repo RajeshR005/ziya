@@ -1,16 +1,15 @@
 from langchain.tools import tool
-import requests
-from dotenv import load_dotenv
-load_dotenv()
-import os
 
-BASE_API_URL=os.getenv("BASE_API_URL")
+from ziya.tools.http_client import api_get
 
-print(BASE_API_URL)
 
 @tool
 def all_products_details():
+    """
+    Retrieve a list of active products in the catalog.
 
-    response=requests.get(f"{BASE_API_URL}/get_all_products")
-
-    return str(response.json())
+    Prefer `filter_products` when the user specifies any brand, category,
+    keyword, price, or rating filter. Use this only when a broad catalog overview
+    with no filters is needed.
+    """
+    return api_get("/get_all_products")

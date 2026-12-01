@@ -66,6 +66,7 @@ export default function Chat({ messages, isLoading, onSendMessage }) {
                   key={s}
                   className={styles.suggestion}
                   onClick={() => handleSuggestion(s)}
+                  disabled={isLoading}
                 >
                   {s}
                 </button>

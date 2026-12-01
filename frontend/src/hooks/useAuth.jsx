@@ -1,12 +1,10 @@
+import { createContext, useContext, useState, useCallback } from 'react';
 
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
-
-  // Stores the pending action to retry after login
   const [pendingAction, setPendingAction] = useState(null);
 
   const login = useCallback((accessToken, email) => {
@@ -17,6 +15,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
+    setPendingAction(null);
   }, []);
 
   const isAuthenticated = !!token;

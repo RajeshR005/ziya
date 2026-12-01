@@ -9,7 +9,7 @@ class User(Base):
     first_name = Column(String(100))
     last_name = Column(String(100))
     date_of_birth = Column(Date)
-    email = Column(String(100), index=True, nullable=False)
+    email = Column(String(100), unique=True, index=True, nullable=False)
     password = Column(String(300), nullable=False)
     phone_number = Column(String(50), nullable=True)
     status=Column(Integer,default=1)

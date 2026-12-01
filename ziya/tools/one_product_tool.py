@@ -1,31 +1,25 @@
 from langchain.tools import tool
-import requests
-from dotenv import load_dotenv
-load_dotenv()
-import os
+from pydantic import BaseModel, Field
 
-BASE_API_URL=os.getenv("BASE_API_URL")
+from ziya.tools.http_client import api_get
 
-@tool
+
+class OneProductInput(BaseModel):
+    product_id: int = Field(..., gt=0, description="Numeric ID of the product to inspect.")
+
+
+@tool(args_schema=OneProductInput)
 def one_product_details(product_id: int):
     """
-    Retrieve complete information for a single product.
+    Retrieve complete details and customer reviews for a single product by ID.
 
-    Use this tool when the user asks for details about a specific product or wants
-    to know its reviews, description, specifications, stock availability, or rating.
+    Use this tool when the user asks for full specifications, stock availability,
+    ratings, or reviews for a specific product whose `product_id` is known from
+    earlier search results. If `product_id` is not known yet, call
+    `filter_products` first to look up the product.
 
-    Requires:
-    - product_id
-
-    Returns:
-    - Product details
-    - Price
-    - Stock status
-    - Average rating
-    - Customer reviews
-"""
-     
-    response=requests.get(f"{BASE_API_URL}/get_one_product/{product_id}")
-                        
-    
-    return str(response.json())
+    Returns `product_id`, `product_name`, `brand_name`, `category`, `description`,
+    `price`, `stock_quantity`, `in_stock`, `availability`, `rating`, `review_count`,
+    and `user_reviews`.
+    """
+    return api_get(f"/get_one_product/{product_id}")

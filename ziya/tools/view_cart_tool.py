@@ -1,32 +1,23 @@
 from langchain.tools import tool
-import requests
-from ziya.tools.auth_tool import auth_headers
-from dotenv import load_dotenv
-load_dotenv()
-import os
 
-BASE_API_URL=os.getenv("BASE_API_URL")
+from ziya.tools.http_client import api_get
+
+
 @tool
-def show_orders():
+def show_cart():
     """
-    Retrieve the current user's order or cart summary.
+    Retrieve the authenticated user's current shopping cart contents and total.
 
-    Use this tool when the user wants to:
-    - View their cart
-    - Check their current orders
-    - See items they have added to purchase
-    - Verify order/cart contents
+    Use this tool whenever the user asks to view their cart, check items they
+    have added, verify quantities, or see the cart total.
+    Do not claim this shows past placed orders — order history is not available.
 
-    Returns:
-    - List of items in the user's cart/order
-    - Product details for each item
-    - Quantity information
-    - Any available pricing summary
-
-    Important:
-    - Do not assume or modify data.
-    - Always display exactly what the tool returns.
+    Returns `products` (each with `cart_item_id`, `product_id`, `product_name`,
+    `brand`, `price`, `quantity`, `line_total`), `un_available_products`,
+    `total_items`, and `total_cart_value`.
     """
-    response=requests.get(f"{BASE_API_URL}/get_cart",headers=auth_headers())
+    return api_get("/get_cart", authenticated=True)
 
-    return str(response.json())
+
+# Backward-compatible Python alias if external imports reference show_orders
+show_orders = show_cart

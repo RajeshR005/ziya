@@ -1,38 +1,53 @@
-const API_BASE = "https://ziya-backend.onrender.com/ziya";
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || 'https://ziya-backend.onrender.com/ziya'
+).replace(/\/+$/, '');
+
+const DEFAULT_TIMEOUT_MS = 15000;
+const CHAT_TIMEOUT_MS = 35000;
 
 /**
- * Generic fetch wrapper with error handling.
+ * Generic fetch wrapper with timeout and structured error handling.
  */
-async function request(endpoint, options = {}) {
+async function request(endpoint, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const url = `${API_BASE}${endpoint}`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
     const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
       },
-      ...options,
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `Request failed (${response.status})`);
+      const err = new Error(
+        errorData.detail || errorData.msg || `Request failed (${response.status})`,
+      );
+      err.status = response.status;
+      throw err;
     }
 
     return await response.json();
   } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.');
+    }
     if (error.message === 'Failed to fetch') {
       throw new Error('Unable to connect to server. Please ensure the backend is running.');
     }
     throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
-/**
- * Authentication helpers (auth token header).
- */
 function authHeaders(token) {
-  return { Authorization: `Bearer ${token}` };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /* ─── Auth ─────────────────────────────────────────────── */
@@ -42,19 +57,35 @@ export async function loginUser(email, password) {
   formData.append('username', email);
   formData.append('password', password);
 
-  const response = await fetch(`${API_BASE}/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: formData,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
-  const data = await response.json();
+  try {
+    const response = await fetch(`${API_BASE}/login`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: formData,
+    });
 
-  if (data.status === 0) {
-    throw new Error(data.msg || 'Invalid credentials');
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.status === 0 || !data.access_token) {
+      throw new Error(data.detail || data.msg || 'Invalid credentials');
+    }
+
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error('Login request timed out. Please try again.');
+    }
+    if (error.message === 'Failed to fetch') {
+      throw new Error('Unable to connect to server. Please ensure the backend is running.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return data;
 }
 
 export async function registerUser(userData) {
@@ -73,14 +104,19 @@ export async function registerUser(userData) {
 /* ─── Chat ─────────────────────────────────────────────── */
 
 export async function sendChatMessage(message, threadId, accessToken = null) {
-  return request('/chat', {
-    method: 'POST',
-    body: JSON.stringify({
-      message,
-      thread_id: threadId,
-      access_token: accessToken,
-    }),
-  });
+  return request(
+    '/chat',
+    {
+      method: 'POST',
+      headers: authHeaders(accessToken),
+      body: JSON.stringify({
+        message,
+        thread_id: threadId,
+        access_token: accessToken,
+      }),
+    },
+    CHAT_TIMEOUT_MS,
+  );
 }
 
 /* ─── Products ─────────────────────────────────────────── */

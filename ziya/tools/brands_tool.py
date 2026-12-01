@@ -1,32 +1,14 @@
 from langchain.tools import tool
-import requests
-import os
-from dotenv import load_dotenv
 
-load_dotenv()
-
-BASE_API_URL = os.getenv("BASE_API_URL")
+from ziya.tools.http_client import api_get
 
 
 @tool
 def get_all_brands():
     """
-    Retrieve all available product brands.
+    Retrieve all active product brands available in the catalog.
 
-    Use this tool whenever the user specifies a brand, or when the brand
-    is ambiguous or uncertain.
-
-    Examples:
-    - Samsung
-    - Apple
-    - Asus
-    - Acer
-
-    Always consult this tool before guessing brand names.
+    Use this tool before calling `filter_products` when a brand name is
+    ambiguous or needs verification against the catalog.
     """
-
-    response = requests.get(f"{BASE_API_URL}/brands")
-
-    response.raise_for_status()
-
-    return response.json()
+    return api_get("/brands")

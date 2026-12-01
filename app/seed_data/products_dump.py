@@ -1,9 +1,9 @@
 # seed_products.py
 
-from app.deps import SessionLocal
+from app.db.session import SessionLocal
 from app.models.product import Product
 
-db=SessionLocal()
+
 def seed_products(db):
 
     # products = [
@@ -403,4 +403,10 @@ def seed_products(db):
 
     print(f"{len(products)} products inserted successfully")
 
-seed_products(db)
+
+if __name__ == "__main__":
+    db = SessionLocal()
+    try:
+        seed_products(db)
+    finally:
+        db.close()

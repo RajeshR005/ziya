@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { HiXMark } from 'react-icons/hi2';
 import { loginUser, registerUser } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
@@ -10,7 +10,16 @@ export default function AuthModal({ onClose }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const { login, pendingAction, setPendingAction } = useAuth();
+  const { login } = useAuth();
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   /* ─── Login ──────────────────────────────────────────── */
   const [email, setEmail] = useState('');
@@ -22,10 +31,9 @@ export default function AuthModal({ onClose }) {
     setLoading(true);
 
     try {
-      const data = await loginUser(email, password);
-      login(data.access_token, email);
+      const data = await loginUser(email.trim(), password);
+      login(data.access_token, email.trim());
       onClose();
-
     } catch (err) {
       setError(err.message || 'Invalid credentials');
     } finally {
@@ -52,20 +60,35 @@ export default function AuthModal({ onClose }) {
     e.preventDefault();
     setError('');
     setSuccess('');
-    setLoading(true);
 
-    if (regData.password !== regData.confirm_password) {
-      setError('Passwords do not match');
-      setLoading(false);
+    if (regData.password.length < 6) {
+      setError('Password must be at least 6 characters long');
       return;
     }
 
+    if (regData.password !== regData.confirm_password) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    if (!/^\d{10}$/.test(regData.phone_number.trim())) {
+      setError('Phone number must be a valid 10-digit number');
+      return;
+    }
+
+    setLoading(true);
     try {
-      await registerUser(regData);
+      await registerUser({
+        ...regData,
+        first_name: regData.first_name.trim(),
+        last_name: regData.last_name.trim(),
+        email: regData.email.trim(),
+        phone_number: regData.phone_number.trim(),
+      });
       setSuccess('Account created successfully! Please sign in.');
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         setMode('login');
-        setEmail(regData.email);
+        setEmail(regData.email.trim());
         setSuccess('');
       }, 1500);
     } catch (err) {
@@ -76,6 +99,10 @@ export default function AuthModal({ onClose }) {
   };
 
   const switchMode = (newMode) => {
+    if (redirectTimerRef.current) {
+      clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
     setMode(newMode);
     setError('');
     setSuccess('');
@@ -91,7 +118,7 @@ export default function AuthModal({ onClose }) {
         {mode === 'login' ? (
           <>
             <h2 className={styles.title}>Welcome back</h2>
-            <p className={styles.subtitle}>Sign in to manage your cart and orders</p>
+            <p className={styles.subtitle}>Sign in to manage your shopping cart</p>
 
             {error && <div className={styles.error}>{error}</div>}
 
@@ -213,7 +240,7 @@ export default function AuthModal({ onClose }) {
                   type="password"
                   value={regData.password}
                   onChange={(e) => updateReg('password', e.target.value)}
-                  placeholder="Create a password"
+                  placeholder="Create a password (min 6 chars)"
                   required
                   id="reg-password"
                 />

@@ -1,47 +1,83 @@
-from fastapi import APIRouter,Depends,Form
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_
+
 from app.deps import get_db
-from app.models import *
+from app.models import Product
+
+router = APIRouter(tags=["Products"])
 
 
-router=APIRouter(tags=["Products"])
+@router.get("/filter_products/", description="Filter products by brand, category, search query, price, and rating")
+def filter_products_route(
+    brand: Optional[str] = None,
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    min_price: Optional[float] = Query(default=None, ge=0),
+    max_price: Optional[float] = Query(default=None, ge=0),
+    min_rating: Optional[float] = Query(default=None, ge=0, le=5),
+    max_rating: Optional[float] = Query(default=None, ge=0, le=5),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="min_price cannot be greater than max_price.",
+        )
 
+    if min_rating is not None and max_rating is not None and min_rating > max_rating:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="min_rating cannot be greater than max_rating.",
+        )
 
-@router.get('/filter_products/',description="This Route is for one product at a time")
-def get_one_product(brand:str=None,category:str=None,min_price:float=None,max_price:float=None,min_rating:float=None,max_rating:float=None,db:Session=Depends(get_db)):
-    get_data=db.query(Product).filter(Product.status==1)
-    products_li=[]
-    if not get_data:
-        return{"status":0, "msg":"No products available"}
-    if brand is not None:
-        get_data=get_data.filter(Product.brand==brand)
-    if category is not None:
-        get_data=get_data.filter(Product.category==category)
-    if min_price or max_price is not None:
-        if min_price and max_price:
-            get_data=get_data.filter(and_(Product.price>=min_price,Product.price<=max_price))
-        elif min_price:
-            get_data=get_data.filter(Product.price>=min_price)
-        else:
-            get_data=get_data.filter(Product.price<=max_price)
-    if min_rating or max_rating is not None:
-        if min_rating and max_rating:
-            get_data=get_data.filter(and_(Product.average_rating>=min_rating,Product.average_rating<=max_rating))
-        elif min_rating:
-            get_data=get_data.filter(Product.average_rating>=min_rating)
-        else:
-            get_data=get_data.filter(Product.average_rating<=max_rating)
-    products_data=get_data.all()
-    for i in products_data:
-        products_li.append({
-            "product_id":i.id,
-            "product_name":i.product_name,
-            "brand_name":i.brand,
-            "category":i.category,
-            "description":i.description,
-            "price":i.price,
-            "stock_quantity":i.stock_quantity,
-            "rating":i.average_rating        
-            })
-    return products_li
+    query = db.query(Product).filter(Product.status == 1)
+
+    if brand is not None and brand.strip():
+        query = query.filter(func.lower(Product.brand) == brand.strip().lower())
+
+    if category is not None and category.strip():
+        query = query.filter(func.lower(Product.category) == category.strip().lower())
+
+    if search is not None and search.strip():
+        terms = [term.strip() for term in search.strip().split() if term.strip()]
+        for term in terms:
+            pattern = f"%{term}%"
+            query = query.filter(
+                or_(
+                    Product.product_name.ilike(pattern),
+                    Product.description.ilike(pattern),
+                    Product.brand.ilike(pattern),
+                    Product.category.ilike(pattern),
+                )
+            )
+
+    if min_price is not None:
+        query = query.filter(Product.price >= min_price)
+    if max_price is not None:
+        query = query.filter(Product.price <= max_price)
+
+    if min_rating is not None:
+        query = query.filter(Product.average_rating >= min_rating)
+    if max_rating is not None:
+        query = query.filter(Product.average_rating <= max_rating)
+
+    products_data = query.order_by(Product.id.asc()).offset(offset).limit(limit).all()
+
+    return [
+        {
+            "product_id": item.id,
+            "product_name": item.product_name,
+            "brand_name": item.brand,
+            "category": item.category,
+            "description": item.description,
+            "price": item.price,
+            "stock_quantity": item.stock_quantity,
+            "rating": item.average_rating,
+        }
+        for item in products_data
+    ]

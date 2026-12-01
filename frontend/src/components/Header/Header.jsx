@@ -1,4 +1,4 @@
-import { HiOutlineShoppingCart, HiOutlineUser } from 'react-icons/hi2';
+import { HiOutlineShoppingCart } from 'react-icons/hi2';
 import { useAuth } from '../../hooks/useAuth';
 import styles from './Header.module.css';
 
