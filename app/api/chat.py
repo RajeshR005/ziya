@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelRequest, dynamic_prompt
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, Field, field_validator
@@ -25,7 +26,7 @@ from ziya.tools import (
     one_product_details,
     show_cart,
 )
-from ziya.tools.auth_tool import reset_request_token, set_request_token
+from ziya.tools.auth_tool import get_request_token, reset_request_token, set_request_token
 
 load_dotenv()
 
@@ -60,6 +61,22 @@ def _get_rate_limit_per_min() -> int:
         return 30
 
 
+@dynamic_prompt
+def _auth_aware_system_prompt(request: ModelRequest) -> str:
+    """Inject server-verified authentication status into the system prompt per turn."""
+    if get_request_token():
+        auth_state = (
+            "AUTHENTICATED (the user is signed in for this request; "
+            "call manage_cart_items or show_cart directly for cart requests)"
+        )
+    else:
+        auth_state = (
+            "NOT AUTHENTICATED (browsing/search/details/reviews allowed; "
+            "cart operations will return authentication_required)"
+        )
+    return f"{system_prompt}\n\n## Live Request Session State\n- Current user authentication status: {auth_state}"
+
+
 def get_agent():
     """Lazily initialize and cache the LangGraph shopping agent."""
     global _agent_instance
@@ -83,7 +100,7 @@ def get_agent():
                         show_cart,
                     ],
                     checkpointer=memory,
-                    system_prompt=system_prompt,
+                    middleware=[_auth_aware_system_prompt],
                 )
     return _agent_instance
 

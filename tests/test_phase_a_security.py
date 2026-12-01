@@ -139,6 +139,29 @@ class TestPhaseASecurity(unittest.TestCase):
         )
         self.assertEqual(resp_deleted.status_code, 401)
 
+        # Legacy user with status=None is allowed to log in and access cart
+        db = self.SessionLocal()
+        try:
+            legacy_user = User(
+                first_name="Legacy",
+                last_name="Admin",
+                date_of_birth=date(1995, 1, 1),
+                email="legacy@example.com",
+                password=hash_password("LegacyPass1"),
+                phone_number="9876543299",
+                status=None,
+            )
+            db.add(legacy_user)
+            db.commit()
+        finally:
+            db.close()
+
+        legacy_login = self.client.post(
+            "/ziya/login",
+            data={"username": "legacy@example.com", "password": "LegacyPass1"},
+        )
+        self.assertEqual(legacy_login.status_code, 200)
+
     def test_registration_validation_and_duplicate_conflict(self):
         # Duplicate email -> 409
         dup = self.client.post(

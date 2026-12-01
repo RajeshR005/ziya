@@ -51,6 +51,7 @@ class TestPhaseCToolsAndAgent(unittest.TestCase):
         self.assertNotIn("Gaming Laptop", system_prompt)
         self.assertIn("untrusted data", system_prompt.lower())
         self.assertIn("Order history / past placed orders are **not** available", system_prompt)
+        self.assertIn("Never assume the user is signed out based on earlier messages", system_prompt)
         self.assertIn("Sign In", system_prompt)
         self.assertNotIn("login` tool", system_prompt)
         self.assertIn("login` tool", cli_system_prompt)
@@ -192,6 +193,51 @@ class TestPhaseCToolsAndAgent(unittest.TestCase):
             mock_agent.invoke.call_args.kwargs["config"]["recursion_limit"],
             chat_module.AGENT_RECURSION_LIMIT,
         )
+
+    def test_dynamic_auth_prompt_reflects_server_token_state(self):
+        # Verify unauthenticated prompt state
+        tok_none = set_request_token(None)
+        try:
+            prompt_unauth = chat_module._auth_aware_system_prompt.modify_model_request(
+                MagicMock(), MagicMock()
+            ) if hasattr(chat_module._auth_aware_system_prompt, "modify_model_request") else None
+        finally:
+            reset_request_token(tok_none)
+
+        # Also test building agent with middleware executes cleanly
+        with patch("app.api.chat.ChatGroq", return_value=MagicMock()), patch(
+            "app.api.chat.create_agent", return_value=MagicMock()
+        ) as mock_create:
+            old_instance = chat_module._agent_instance
+            chat_module._agent_instance = None
+            try:
+                chat_module.get_agent()
+                self.assertIn(chat_module._auth_aware_system_prompt, mock_create.call_args.kwargs["middleware"])
+            finally:
+                chat_module._agent_instance = old_instance
+
+        # Direct test on wrapped prompt function if exposed or via wrap_model_call
+        dummy_req = MagicMock()
+        dummy_req.override.side_effect = lambda **kw: MagicMock(**kw)
+        captured = {}
+
+        def fake_handler(req):
+            captured["system_message"] = req.system_message
+            return MagicMock()
+
+        tok_auth = set_request_token("verified-jwt")
+        try:
+            chat_module._auth_aware_system_prompt.wrap_model_call(dummy_req, fake_handler)
+            self.assertIn("AUTHENTICATED (the user is signed in", captured["system_message"].content)
+        finally:
+            reset_request_token(tok_auth)
+
+        tok_unauth = set_request_token(None)
+        try:
+            chat_module._auth_aware_system_prompt.wrap_model_call(dummy_req, fake_handler)
+            self.assertIn("NOT AUTHENTICATED", captured["system_message"].content)
+        finally:
+            reset_request_token(tok_unauth)
 
 
 if __name__ == "__main__":

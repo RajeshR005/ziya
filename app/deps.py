@@ -84,7 +84,7 @@ def get_verified_user_from_token(token: str, db: Session) -> User:
     )
     user_id = verify_jwt_token(token, credentials_exception)
     user_data = db.query(User).filter(User.id == user_id).first()
-    if not user_data or user_data.status != 1:
+    if not user_data or (user_data.status is not None and user_data.status != 1):
         raise credentials_exception
     return user_data
 

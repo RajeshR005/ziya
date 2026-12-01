@@ -8,13 +8,27 @@ import AuthModal from './components/AuthModal/AuthModal';
 import CartDrawer from './components/CartDrawer/CartDrawer';
 import './App.css';
 
-const CART_INTENT_PATTERNS = [
-  /\badd\s+(?:this|it|that|the\b.*)?\s*to\s+(?:my\s+)?cart\b/i,
-  /\b(?:view|show|open|check)\s+(?:my\s+)?cart\b/i,
-  /\b(?:remove|delete)\s+.*\bfrom\s+(?:my\s+)?cart\b/i,
-  /\bupdate\s+(?:my\s+)?cart\b/i,
-  /\bwhat(?:'s| is)\s+in\s+(?:my\s+)?cart\b/i,
+const EXPLICIT_CART_PATTERNS = [
+  /\bcart\b/i,
+  /\badd\s+(?:this|it|that|the\b|one\b|\d+\b)/i,
+  /\badd\s+.+\s+to\s+(?:my\s+)?(?:cart|bag|basket)\b/i,
+  /\b(?:remove|delete)\s+.*\bfrom\s+(?:my\s+)?(?:cart|bag|basket)\b/i,
 ];
+
+const BUY_ADVISORY_PATTERNS = [
+  /\b(?:should\s+i\s+buy|worth\s+buying|before\s+i\s+buy|to\s+buy)\b/i,
+  /^\s*(?:which|what|suggest|recommend|compare)\b.*\b(?:buy|purchase)\b/i,
+];
+
+function isCartActionIntent(text) {
+  if (EXPLICIT_CART_PATTERNS.some((pattern) => pattern.test(text))) {
+    return true;
+  }
+  if (/\b(?:buy|purchase)\b/i.test(text) && !BUY_ADVISORY_PATTERNS.some((p) => p.test(text))) {
+    return true;
+  }
+  return false;
+}
 
 function computeCartCount(cartPayload) {
   if (!cartPayload || cartPayload.status === 0) return 0;
@@ -84,8 +98,7 @@ function AppContent() {
 
   const handleSendMessage = useCallback(
     (text) => {
-      const isExplicitCartIntent = CART_INTENT_PATTERNS.some((pattern) => pattern.test(text));
-      if (isExplicitCartIntent && !isAuthenticated) {
+      if (isCartActionIntent(text) && !isAuthenticated) {
         setPendingAction(text);
         setShowAuth(true);
         return;

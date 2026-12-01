@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { sendChatMessage } from '../services/api';
 
 /**
@@ -15,11 +15,6 @@ export function useChat(accessToken, { onUnauthorized, onResponse } = {}) {
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const threadIdRef = useRef(generateThreadId());
-
-  const tokenRef = useRef(accessToken);
-  useEffect(() => {
-    tokenRef.current = accessToken;
-  }, [accessToken]);
 
   const addMessage = useCallback((role, content) => {
     setMessages((prev) => [
@@ -41,7 +36,7 @@ export function useChat(accessToken, { onUnauthorized, onResponse } = {}) {
       setIsLoading(true);
 
       try {
-        const response = await sendChatMessage(text, threadIdRef.current, tokenRef.current);
+        const response = await sendChatMessage(text, threadIdRef.current, accessToken);
         addMessage('assistant', response.reply);
         onResponse?.(response);
         return response;
@@ -57,7 +52,7 @@ export function useChat(accessToken, { onUnauthorized, onResponse } = {}) {
         setIsLoading(false);
       }
     },
-    [isLoading, addMessage, onUnauthorized, onResponse],
+    [accessToken, isLoading, addMessage, onUnauthorized, onResponse],
   );
 
   return { messages, isLoading, sendMessage, addMessage, resetChat };

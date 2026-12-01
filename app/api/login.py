@@ -21,7 +21,7 @@ def user_login(
         .filter(func.lower(User.email) == normalized_email)
         .first()
     )
-    if not check_user or check_user.status != 1:
+    if not check_user or (check_user.status is not None and check_user.status != 1):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
