@@ -185,6 +185,88 @@
   text-decoration: underline;
 }
 
+.bubbleAssistant h1,
+.bubbleAssistant h2,
+.bubbleAssistant h3,
+.bubbleAssistant h4 {
+  color: var(--color-gray-900);
+  font-weight: 600;
+  margin: 12px 0 6px 0;
+  line-height: 1.35;
+}
+
+.bubbleAssistant h1:first-child,
+.bubbleAssistant h2:first-child,
+.bubbleAssistant h3:first-child,
+.bubbleAssistant h4:first-child {
+  margin-top: 0;
+}
+
+.bubbleAssistant h3 {
+  font-size: 16px;
+}
+
+.bubbleAssistant h4 {
+  font-size: 15px;
+}
+
+.bubbleAssistant blockquote {
+  border-left: 3px solid var(--color-blue-400);
+  padding-left: 12px;
+  color: var(--color-gray-600);
+  margin: 8px 0;
+}
+
+.bubbleAssistant hr {
+  border: none;
+  border-top: 1px solid var(--color-gray-200);
+  margin: 12px 0;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 10px 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white);
+}
+
+.bubbleAssistant table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.bubbleAssistant thead {
+  background: var(--color-gray-50);
+}
+
+.bubbleAssistant th {
+  font-weight: 600;
+  color: var(--color-gray-900);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-gray-200);
+  white-space: nowrap;
+}
+
+.bubbleAssistant td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-gray-100);
+  color: var(--color-gray-800);
+  vertical-align: top;
+}
+
+.bubbleAssistant tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bubbleAssistant tbody tr:nth-child(even) {
+  background: var(--color-gray-50);
+}
+
 /* ─── Typing Indicator ─────────────────────────────────── */
 .thinking {
   display: flex;

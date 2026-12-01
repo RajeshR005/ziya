@@ -1,7 +1,21 @@
 import { useState, useRef, useEffect } from 'react';
 import { HiArrowUp } from 'react-icons/hi2';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import styles from './Chat.module.css';
+
+function formatAssistantMarkdown(content) {
+  if (typeof content !== 'string') return '';
+  return content
+    .split('\n')
+    .map((line) => {
+      if (line.trim().startsWith('|')) {
+        return line.replace(/<br\s*\/?>/gi, ' · ');
+      }
+      return line.replace(/<br\s*\/?>/gi, '  \n');
+    })
+    .join('\n');
+}
 
 const SUGGESTIONS = [
   "Suggest a gaming laptop with RTX graphics",
@@ -91,7 +105,18 @@ export default function Chat({ messages, isLoading, onSendMessage }) {
               }`}
             >
               {msg.role === 'assistant' ? (
-                <ReactMarkdown>{msg.content}</ReactMarkdown>
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    table: ({ children }) => (
+                      <div className={styles.tableWrapper}>
+                        <table>{children}</table>
+                      </div>
+                    ),
+                  }}
+                >
+                  {formatAssistantMarkdown(msg.content)}
+                </ReactMarkdown>
               ) : (
                 msg.content
               )}
